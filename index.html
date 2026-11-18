@@ -177,36 +177,6 @@
       letter-spacing: 1px;
     }
 
-    .unit-tabs {
-      display: flex;
-      margin: 16px 16px 0;
-      background: rgba(15, 23, 42, 0.8);
-      border-radius: 16px;
-      padding: 5px;
-      border: 1px solid rgba(59, 130, 246, 0.15);
-    }
-
-    .unit-tab {
-      flex: 1;
-      padding: 16px 10px;
-      text-align: center;
-      font-size: 17px;
-      font-weight: 800;
-      color: #64748b;
-      border-radius: 12px;
-      cursor: pointer;
-      transition: all 0.3s ease;
-      border: none;
-      background: transparent;
-      font-family: 'Inter', sans-serif;
-    }
-
-    .unit-tab.active {
-      background: linear-gradient(135deg, rgba(29, 78, 216, 0.5), rgba(37, 99, 235, 0.3));
-      color: #93c5fd;
-      border: 1px solid rgba(59, 130, 246, 0.3);
-    }
-
     .status-bar {
       display: flex;
       justify-content: center;
@@ -572,8 +542,6 @@
     </div>
   </div>
 
-  <div class="unit-tabs" id="unitTabs"></div>
-
   <!-- Banner horario fechado -->
   <div class="closed-banner hidden" id="closedBanner">
     <div class="closed-icon">🕐</div>
@@ -594,40 +562,24 @@
   <div class="last-update" id="lastUpdate"></div>
 
   <div class="cta-container">
-    <a class="cta-button" id="ctaButton" href="#" target="_blank">Entrar na Fila</a>
+    <a class="cta-button" id="ctaButton" href="https://docs.google.com/forms/d/e/1FAIpQLSeQy6lilC6gyYiBF65qMhaYzQUwPqQnHQyNgrMaA4kGxTmXuA/viewform" target="_blank">Entrar na Fila</a>
   </div>
 
   <script>
     var API_URL = "https://script.google.com/macros/s/AKfycbwHm7Y_NW-M8MRkQsBGx7wXquS283weR4cZs9QrV0b9H7VAyG8RWvXR1P4G7i2ptyMKJg/exec?p=api";
 
     var allData = { fila: [], barbeiros: [] };
-    var currentUnit = "";
     var TEMPO_MEDIO_CORTE = 30;
 
-    var formLinks = {
-      "Unidade 1": "https://docs.google.com/forms/d/e/1FAIpQLSeQy6lilC6gyYiBF65qMhaYzQUwPqQnHQyNgrMaA4kGxTmXuA/viewform",
-      "Unidade 2": "https://docs.google.com/forms/d/e/1FAIpQLScZ4Z-0wVYLVshLWbxuTBAtwNyL_lvBmPISOxaekgEH3-LYbw/viewform"
-    };
-
-    var unitNames = {
-      "Unidade 1": "Bordignon",
-      "Unidade 2": "Joao Pessoa"
-    };
+    // Salao unico (Bordignon). Na planilha ele continua como "Unidade 1".
+    var UNIDADE = "Unidade 1";
+    var FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSeQy6lilC6gyYiBF65qMhaYzQUwPqQnHQyNgrMaA4kGxTmXuA/viewform";
 
     function loadData() {
       fetch(API_URL)
         .then(function(response) { return response.json(); })
         .then(function(data) {
           allData = data;
-          if (!currentUnit) {
-            var units = [];
-            allData.barbeiros.forEach(function(b) {
-              if (b.unidade && units.indexOf(b.unidade) === -1) units.push(b.unidade);
-            });
-            units.sort();
-            currentUnit = units[0] || "Unidade 1";
-            renderTabs(units);
-          }
           renderAll();
         })
         .catch(function(err) {
@@ -637,26 +589,6 @@
         });
     }
 
-    function renderTabs(units) {
-      var tabs = document.getElementById('unitTabs');
-      var html = '';
-      units.forEach(function(u) {
-        var label = unitNames[u] || u;
-        var active = u === currentUnit ? ' active' : '';
-        html += '<button class="unit-tab' + active + '" data-unit="' + u + '">' + label + '</button>';
-      });
-      tabs.innerHTML = html;
-
-      tabs.querySelectorAll('.unit-tab').forEach(function(btn) {
-        btn.addEventListener('click', function() {
-          currentUnit = this.getAttribute('data-unit');
-          tabs.querySelectorAll('.unit-tab').forEach(function(b) { b.classList.remove('active'); });
-          this.classList.add('active');
-          renderAll();
-        });
-      });
-    }
-
     function renderAll() {
       var barbersContainer = document.getElementById('barbersContainer');
       var statusBar = document.getElementById('statusBar');
@@ -664,10 +596,10 @@
       var lastUpdate = document.getElementById('lastUpdate');
       var ctaButton = document.getElementById('ctaButton');
 
-      ctaButton.href = formLinks[currentUnit] || '#';
+      ctaButton.href = FORM_URL;
       checkHorario();
 
-      var barbeiros = allData.barbeiros.filter(function(b) { return b.unidade === currentUnit; });
+      var barbeiros = allData.barbeiros.filter(function(b) { return b.unidade === UNIDADE; });
 
       barbeiros.sort(function(a, b) {
         if (a.nome === "Paraguai") return 1;
@@ -675,7 +607,7 @@
         return 0;
       });
 
-      var filaUnit = allData.fila.filter(function(f) { return f.unidade === currentUnit; });
+      var filaUnit = allData.fila.filter(function(f) { return f.unidade === UNIDADE; });
 
       var comBarbeiro = filaUnit.filter(function(f) {
         return f.barbeiro && f.barbeiro !== "" && f.barbeiro !== "Sem preferência" && f.barbeiro !== "Sem preferencia";

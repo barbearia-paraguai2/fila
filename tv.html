@@ -83,16 +83,12 @@
       min-height: 0;
     }
 
-    /* Grupo esquerdo (sem QR) e direito (com QR) */
+    /* Colunas dos barbeiros; o QR fica numa coluna estreita ao lado */
     .group-section {
       display: flex;
       flex-direction: column;
       overflow: hidden;
       flex: 1;
-    }
-
-    .group-section.has-qr {
-      border-right: 3px solid rgba(59, 130, 246, 0.15);
     }
 
     .group-body {
@@ -115,16 +111,11 @@
       min-height: 0;
     }
 
-    /* Dois barbeiros dividindo a mesma coluna (Riccky + Giovani) */
     .barber-section {
       flex: 1;
       display: flex;
       flex-direction: column;
       min-height: 0;
-    }
-
-    .barber-section + .barber-section {
-      border-top: 3px solid rgba(59, 130, 246, 0.25);
     }
     
     .barber-header {
@@ -153,18 +144,6 @@
       text-transform: uppercase;
       letter-spacing: 2px;
       white-space: nowrap;
-    }
-
-    .barber-unit-badge {
-      font-size: 0.65em;
-      color: #64748b;
-      font-weight: 700;
-      background: rgba(100, 116, 139, 0.1);
-      padding: 2px 8px;
-      border-radius: 6px;
-      border: 1px solid rgba(100, 116, 139, 0.15);
-      white-space: nowrap;
-      flex-shrink: 0;
     }
 
     .barber-count {
@@ -347,15 +326,18 @@
     .chamado .status-tag { background: rgba(249, 115, 22, 0.25); color: #fb923c; }
     .em-atendimento .status-tag { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
 
-    /* QR embaixo do grupo */
+    /* QR numa coluna ao lado dos barbeiros */
     .qr-shared {
       flex-shrink: 0;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 20px;
+      width: 340px;
       padding: 14px 20px;
-      margin: 0 10px 10px;
+      margin: 10px 10px 10px 0;
+      text-align: center;
       background: linear-gradient(180deg, rgba(15, 42, 74, 0.6), rgba(10, 22, 40, 0.8));
       border-radius: 14px;
       border: 2px solid rgba(212, 175, 55, 0.25);
@@ -487,12 +469,11 @@
   <script>
     var allData = { fila: [], barbeiros: [] };
 
-    // Layout customizado: dois grupos
-    // Esquerdo: Tobias + coluna dividida Riccky/Giovani (com QR embaixo)
-    // Direito: Igor + Paraguai (sem QR)
-    var groupLeft = ["Tobias"];
-    var groupPair = ["Riccky", "Giovani"]; // J. Pessoa: dois na mesma coluna
-    var groupRight = ["Igor", "Paraguai"];
+    // Salao unico (Bordignon). Na planilha ele continua como "Unidade 1".
+    var UNIDADE = "Unidade 1";
+    var UNIDADE_FECHADA = "Unidade 2"; // Joao Pessoa
+    // Ordem das colunas na tela; tambem e a lista usada se a API nao trouxer os barbeiros
+    var ORDEM = ["Tobias", "Igor", "Paraguai"];
 
     var qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=600x600&data=https://barbearia-paraguai2.github.io/fila/";
 
@@ -567,14 +548,11 @@
       if (chamadoCount > 0) countText += ' | ' + chamadoCount + ' chamado';
       var cardSize = getSizeClass(bFila.length);
 
-      var unitLabel = barb.unidade === "Unidade 1" ? "Bordignon" : "J. Pessoa";
-
       var html = '';
       html += '<div class="barber-section">';
       html += '  <div class="barber-header">';
       html += '    <div class="barber-header-left">';
       html += '      <div class="barber-name">' + barb.nome + '</div>';
-      html += '      <div class="barber-unit-badge">' + unitLabel + '</div>';
       html += '      <div class="barber-count">' + countText + '</div>';
       html += '    </div>';
       html += '    <div class="barber-status ' + statusClass + '">' + statusText + '</div>';
@@ -615,56 +593,47 @@
       var semPref = document.getElementById('semPref');
       var totalBar = document.getElementById('totalBar');
 
+      var fila = allData.fila.filter(function(f) { return f.unidade !== UNIDADE_FECHADA; });
+
       // Todos os clientes com barbeiro
-      var comBarbeiro = allData.fila.filter(function(f) {
+      var comBarbeiro = fila.filter(function(f) {
         return f.barbeiro && f.barbeiro !== "" && f.barbeiro !== "Sem preferência" && f.barbeiro !== "Sem preferencia";
       });
 
-      var semPrefList = allData.fila.filter(function(f) {
+      var semPrefList = fila.filter(function(f) {
         return !f.barbeiro || f.barbeiro === "" || f.barbeiro === "Sem preferência" || f.barbeiro === "Sem preferencia";
       });
 
-      // Encontrar barbeiros por nome
-      function findBarber(nome) {
-        for (var i = 0; i < allData.barbeiros.length; i++) {
-          if (allData.barbeiros[i].nome === nome) return allData.barbeiros[i];
-        }
-        return { nome: nome, unidade: "" };
+      // Uma coluna por barbeiro do salao, na ordem de ORDEM (quem nao esta nela vai para o fim)
+      var barbeiros = allData.barbeiros.filter(function(b) { return b.unidade === UNIDADE; });
+      if (barbeiros.length === 0) {
+        barbeiros = ORDEM.map(function(nome) { return { nome: nome, unidade: UNIDADE }; });
       }
+      function posicao(b) {
+        var i = ORDEM.indexOf(b.nome);
+        return i === -1 ? ORDEM.length : i;
+      }
+      barbeiros.sort(function(a, b) { return posicao(a) - posicao(b); });
 
       var html = '';
 
-      // Grupo esquerdo: Tobias + coluna dividida Riccky/Giovani (com QR)
-      html += '<div class="group-section has-qr">';
+      html += '<div class="group-section">';
       html += '  <div class="group-body">';
-      groupLeft.forEach(function(nome) {
-        html += '<div class="barber-column">' + renderBarberColumn(findBarber(nome), comBarbeiro) + '</div>';
+      barbeiros.forEach(function(barb) {
+        html += '<div class="barber-column">' + renderBarberColumn(barb, comBarbeiro) + '</div>';
       });
-      html += '<div class="barber-column">';
-      groupPair.forEach(function(nome) {
-        html += renderBarberColumn(findBarber(nome), comBarbeiro);
-      });
-      html += '</div>';
-      html += '  </div>';
-      html += '  <div class="qr-shared">';
-      html += '    <img src="' + qrUrl + '" alt="QR Fila"/>';
-      html += '    <div class="qr-shared-text">';
-      html += '      <div class="qr-shared-label">Veja a Fila</div>';
-      html += '      <div class="qr-shared-sublabel">Acompanhe pelo celular e entre na fila</div>';
-      html += '      <div class="qr-shared-hint">Aponte a camera do celular</div>';
-      html += '    </div>';
       html += '  </div>';
       html += '</div>';
 
-      // Grupo direito: Igor + Paraguai (sem QR, coluna inteira)
-      html += '<div class="group-section">';
-      html += '  <div class="group-body">';
-      groupRight.forEach(function(nome) {
-        html += '<div class="barber-column">' + renderBarberColumn(findBarber(nome), comBarbeiro) + '</div>';
-      });
+      html += '<div class="qr-shared">';
+      html += '  <img src="' + qrUrl + '" alt="QR Fila"/>';
+      html += '  <div class="qr-shared-text">';
+      html += '    <div class="qr-shared-label">Veja a Fila</div>';
+      html += '    <div class="qr-shared-sublabel">Acompanhe pelo celular e entre na fila</div>';
+      html += '    <div class="qr-shared-hint">Aponte a camera do celular</div>';
       html += '  </div>';
       html += '</div>';
-      
+
       container.innerHTML = html;
       
       // Sem preferencia
@@ -686,9 +655,9 @@
         semPref.innerHTML = '';
       }
       
-      var naFila = allData.fila.filter(function(f) { return f.status === "Na fila"; }).length;
-      var chamados = allData.fila.filter(function(f) { return f.status === "Chamado"; }).length;
-      var atend = allData.fila.filter(function(f) { return f.status === "Em atendimento"; }).length;
+      var naFila = fila.filter(function(f) { return f.status === "Na fila"; }).length;
+      var chamados = fila.filter(function(f) { return f.status === "Chamado"; }).length;
+      var atend = fila.filter(function(f) { return f.status === "Em atendimento"; }).length;
       
       totalBar.innerHTML = 
         '<div class="total-item"><div class="total-dot amarelo"></div> Na fila: ' + naFila + '</div>' +
