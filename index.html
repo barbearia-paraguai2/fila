@@ -480,6 +480,9 @@
 
     .closed-banner.hidden { display: none; }
 
+    /* Fora do horario so aparece o aviso: os cartoes dos barbeiros ("Livre") confundiam */
+    .fila-area.hidden { display: none; }
+
     .closed-icon {
       font-size: 36px;
       margin-bottom: 8px;
@@ -550,16 +553,18 @@
     <div class="closed-hours">07:00 as 19:00</div>
   </div>
 
-  <div class="status-bar" id="statusBar">
-    <div class="loading">
-      <div class="loading-spinner"></div>
-      Carregando fila...
+  <div class="fila-area" id="filaArea">
+    <div class="status-bar" id="statusBar">
+      <div class="loading">
+        <div class="loading-spinner"></div>
+        Carregando fila...
+      </div>
     </div>
-  </div>
 
-  <div class="barbers-container" id="barbersContainer"></div>
-  <div id="semPrefContainer"></div>
-  <div class="last-update" id="lastUpdate"></div>
+    <div class="barbers-container" id="barbersContainer"></div>
+    <div id="semPrefContainer"></div>
+    <div class="last-update" id="lastUpdate"></div>
+  </div>
 
   <div class="cta-container">
     <a class="cta-button" id="ctaButton" href="https://docs.google.com/forms/d/e/1FAIpQLSeQy6lilC6gyYiBF65qMhaYzQUwPqQnHQyNgrMaA4kGxTmXuA/viewform" target="_blank">Entrar na Fila</a>
@@ -703,17 +708,21 @@
       var aberto = (dia >= 1 && dia <= 6) && (hora >= HORA_ABRE && hora < HORA_FECHA);
 
       var closedBanner = document.getElementById('closedBanner');
+      var filaArea = document.getElementById('filaArea');
       var ctaButton = document.getElementById('ctaButton');
 
       if (!aberto) {
         closedBanner.classList.remove('hidden');
+        filaArea.classList.add('hidden');
         ctaButton.classList.add('disabled');
         ctaButton.textContent = 'FILA FECHADA';
         ctaButton.removeAttribute('href');
       } else {
         closedBanner.classList.add('hidden');
+        filaArea.classList.remove('hidden');
         ctaButton.classList.remove('disabled');
         ctaButton.textContent = 'ENTRAR NA FILA';
+        ctaButton.href = FORM_URL;
       }
     }
 
