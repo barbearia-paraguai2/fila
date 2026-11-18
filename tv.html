@@ -83,12 +83,16 @@
       min-height: 0;
     }
 
-    /* Colunas dos barbeiros; o QR fica numa coluna estreita ao lado */
+    /* Grupo esquerdo: primeiro barbeiro com o QR embaixo. Grupo direito: os demais, em coluna inteira */
     .group-section {
       display: flex;
       flex-direction: column;
       overflow: hidden;
       flex: 1;
+    }
+
+    .group-section + .group-section .group-body {
+      padding-left: 0;
     }
 
     .group-body {
@@ -326,18 +330,15 @@
     .chamado .status-tag { background: rgba(249, 115, 22, 0.25); color: #fb923c; }
     .em-atendimento .status-tag { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
 
-    /* QR numa coluna ao lado dos barbeiros */
+    /* QR embaixo do grupo */
     .qr-shared {
       flex-shrink: 0;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 20px;
-      width: 340px;
       padding: 14px 20px;
-      margin: 10px 10px 10px 0;
-      text-align: center;
+      margin: 0 10px 10px;
       background: linear-gradient(180deg, rgba(15, 42, 74, 0.6), rgba(10, 22, 40, 0.8));
       border-radius: 14px;
       border: 2px solid rgba(212, 175, 55, 0.25);
@@ -472,7 +473,7 @@
     // Salao unico (Bordignon). Na planilha ele continua como "Unidade 1".
     var UNIDADE = "Unidade 1";
     var UNIDADE_FECHADA = "Unidade 2"; // Joao Pessoa
-    // Ordem das colunas na tela; tambem e a lista usada se a API nao trouxer os barbeiros
+    // Ordem das colunas na tela (o primeiro fica com o QR embaixo); tambem e a lista usada se a API nao trouxer os barbeiros
     var ORDEM = ["Tobias", "Igor", "Paraguai"];
 
     var qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=600x600&data=https://barbearia-paraguai2.github.io/fila/";
@@ -617,22 +618,32 @@
 
       var html = '';
 
+      // Grupo esquerdo: primeiro barbeiro, com o QR embaixo
       html += '<div class="group-section">';
       html += '  <div class="group-body">';
-      barbeiros.forEach(function(barb) {
-        html += '<div class="barber-column">' + renderBarberColumn(barb, comBarbeiro) + '</div>';
-      });
+      html += '<div class="barber-column">' + renderBarberColumn(barbeiros[0], comBarbeiro) + '</div>';
+      html += '  </div>';
+      html += '  <div class="qr-shared">';
+      html += '    <img src="' + qrUrl + '" alt="QR Fila"/>';
+      html += '    <div class="qr-shared-text">';
+      html += '      <div class="qr-shared-label">Veja a Fila</div>';
+      html += '      <div class="qr-shared-sublabel">Acompanhe pelo celular e entre na fila</div>';
+      html += '      <div class="qr-shared-hint">Aponte a camera do celular</div>';
+      html += '    </div>';
       html += '  </div>';
       html += '</div>';
 
-      html += '<div class="qr-shared">';
-      html += '  <img src="' + qrUrl + '" alt="QR Fila"/>';
-      html += '  <div class="qr-shared-text">';
-      html += '    <div class="qr-shared-label">Veja a Fila</div>';
-      html += '    <div class="qr-shared-sublabel">Acompanhe pelo celular e entre na fila</div>';
-      html += '    <div class="qr-shared-hint">Aponte a camera do celular</div>';
-      html += '  </div>';
-      html += '</div>';
+      // Grupo direito: os demais barbeiros, cada um com a mesma largura do primeiro
+      var demais = barbeiros.slice(1);
+      if (demais.length > 0) {
+        html += '<div class="group-section" style="flex: ' + demais.length + '">';
+        html += '  <div class="group-body">';
+        demais.forEach(function(barb) {
+          html += '<div class="barber-column">' + renderBarberColumn(barb, comBarbeiro) + '</div>';
+        });
+        html += '  </div>';
+        html += '</div>';
+      }
 
       container.innerHTML = html;
       
