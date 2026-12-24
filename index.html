@@ -550,7 +550,7 @@
     <div class="closed-icon">🕐</div>
     <div class="closed-title">Fila fechada no momento</div>
     <div class="closed-desc">A fila funciona de segunda a sabado</div>
-    <div class="closed-hours">08:00 as 19:00</div>
+    <div class="closed-hours">07:30 as 18:00</div>
   </div>
 
   <div class="fila-area" id="filaArea">
@@ -698,14 +698,15 @@
     setInterval(loadData, 15000);
 
     // === Horario de funcionamento ===
-    var HORA_ABRE = 8;
-    var HORA_FECHA = 19;
+    // em minutos desde a meia-noite, pra aceitar hora quebrada (07:30)
+    var ABRE_MIN = 7 * 60 + 30;   // 07:30
+    var FECHA_MIN = 18 * 60;      // 18:00
 
     function checkHorario() {
       var now = new Date();
-      var hora = now.getHours();
+      var minutos = now.getHours() * 60 + now.getMinutes();
       var dia = now.getDay(); // 0=domingo
-      var aberto = (dia >= 1 && dia <= 6) && (hora >= HORA_ABRE && hora < HORA_FECHA);
+      var aberto = (dia >= 1 && dia <= 6) && (minutos >= ABRE_MIN && minutos < FECHA_MIN);
 
       var closedBanner = document.getElementById('closedBanner');
       var filaArea = document.getElementById('filaArea');
